@@ -29,7 +29,7 @@ Once successful, you will see the loaded Python version: 3.11.**
  
 3. **Go back to the script obs_viewer_overlay.py and set the Twitch ID, YouTube handle, and Kick ID. You can also set the font size, etc.**
 
-4. **Set the OBS Viewer Overlay URL to: http://127.0.0.1:8765/overlay, and $\color{gold}\textsf{refresh cache of the current page}$ .**
+4. **Set the OBS Viewer Overlay URL to: http://127.0.0.1:8765/overlay, and $\color{gold}\textsf{Refresh cache of the current page}$ .**
    
 ![OBS-Viewer-Overlay](pics/2E.JPG)   
 ![OBS-Viewer-Overlay](pics/1E.JPG)
