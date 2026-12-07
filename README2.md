@@ -19,7 +19,7 @@
 <br>
 
 ## Features
-- ✔️ Display viewer counts for Twitch, YouTube, and Kick.
+- ✔️ **Display viewer counts for Twitch, YouTube, and Kick.**
 
 Setup Instructions:
 1. **Download obs_viewer_overlay.py and add it to OBS Scripts.**
