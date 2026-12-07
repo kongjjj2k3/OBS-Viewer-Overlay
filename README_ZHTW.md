@@ -10,7 +10,7 @@
 [![Kick](https://img.shields.io/badge/Kick-00E701?style=for-the-badge&logo=kick&logoColor=white)](https://kick.com/)
 [![Last Commit](https://img.shields.io/github/last-commit/kongjjj2k3/OBS-Viewer-Overlay?style=for-the-badge)](https://github.com/kongjjj2k3/OBS-Viewer-Overlay/commits)
 ![GitHub top language](https://img.shields.io/github/languages/top/kongjjj2k3/OBS-Viewer-Overlay?&style=for-the-badge)
-
+[![Downloads](https://img.shields.io/github/downloads/kongjjj2k3/OBS-Viewer-Overlay/total?label=Downloads&style=for-the-badge&color=lightgreen)](https://github.com/kongjjj2k3/OBS-Viewer-Overlay/releases)
 
 </div>
 
