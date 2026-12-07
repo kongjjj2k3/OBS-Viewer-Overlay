@@ -32,10 +32,11 @@
 
 3. **回到腳本obs_viewer_overlay.py，設定Twitch ID，YoutubeID (UC...)，Kick ID，可設定字型大小等。**
 
-4. **設定OBS Viewer Overlay網址：[http://127.0.0.1:8765/overlay](http://127.0.0.1:8765/overlay) ，並更新一下當前頁面快取。**
+4. **設定OBS Viewer Overlay網址：[http://127.0.0.1:8765/overlay](http://127.0.0.1:8765/overlay) ，並更新一下$\color{gold}\textsf{當前頁面快取}$。**
    
 ![OBS-Viewer-Overlay](pics/2.JPG)   
 ![OBS-Viewer-Overlay](pics/1.JPG)   
+![OBS-Viewer-Overlay](pics/4.JPG)  
 ![OBS-Viewer-Overlay](pics/3.JPG)  
 
 
