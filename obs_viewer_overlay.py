@@ -12,8 +12,8 @@ socket.setdefaulttimeout(10)
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7",
-    "Cookie": "SOCS=CAI; CONSENT=YES+; PREF=f6=40000&hl=zh-TW",
+    "Accept-Language": "en-US,en;q=0.9,zh-TW;q=0.8,zh;q=0.7",
+    "Cookie": "SOCS=CAI; CONSENT=YES+; PREF=f6=40000&hl=en",
 }
 
 KICK_HEADERS = {
@@ -25,12 +25,12 @@ KICK_HEADERS = {
 }
 
 FONT_PRESETS = [
-    ("Microsoft JhengHei + Segoe UI", "'Microsoft JhengHei', 'Segoe UI', sans-serif"),
-    ("Noto Sans TC", "'Noto Sans TC', 'Microsoft JhengHei', sans-serif"),
-    ("PingFang TC", "'PingFang TC', 'Microsoft JhengHei', sans-serif"),
+    ("Segoe UI + Microsoft JhengHei", "'Segoe UI', 'Microsoft JhengHei', sans-serif"),
     ("Arial", "Arial, 'Microsoft JhengHei', sans-serif"),
     ("Consolas", "Consolas, 'Microsoft JhengHei', monospace"),
     ("Impact", "Impact, 'Microsoft JhengHei', sans-serif"),
+    ("Noto Sans TC", "'Noto Sans TC', 'Microsoft JhengHei', sans-serif"),
+    ("PingFang TC", "'PingFang TC', 'Microsoft JhengHei', sans-serif"),
 ]
 
 CONFIG_LOCK = threading.Lock()
@@ -40,7 +40,7 @@ RUNTIME_CONFIG = {
     "kick_channel": "",
     "poll_seconds": 10,
     "show_debug": True,
-    "font_family": "'Microsoft JhengHei', 'Segoe UI', sans-serif",
+    "font_family": "'Segoe UI', 'Microsoft JhengHei', sans-serif",
     "custom_font": "",
     "font_size": 24,
     "font_weight": 700,
@@ -52,12 +52,28 @@ SERVER_THREAD = None
 SERVER_PORT = 8765
 
 
+def _normalize_yt_account(raw: str) -> str:
+    """Normalize YouTube account (handle without '@', stripping leading '@' if provided)."""
+    val = (raw or "").strip()
+    if not val:
+        return ""
+    if val.startswith("http://") or val.startswith("https://"):
+        return val
+    if val.startswith("UC") and len(val) > 2 and re.fullmatch(r"UC[A-Za-z0-9_-]+", val):
+        return val
+    return val.lstrip("@").strip()
+
+
 def _get_config_snapshot():
     with CONFIG_LOCK:
-        return dict(RUNTIME_CONFIG)
+        snap = dict(RUNTIME_CONFIG)
+        snap["yt_channel"] = _normalize_yt_account(snap.get("yt_channel", ""))
+        return snap
 
 
 def _update_config(**kwargs):
+    if "yt_channel" in kwargs:
+        kwargs["yt_channel"] = _normalize_yt_account(kwargs["yt_channel"])
     with CONFIG_LOCK:
         RUNTIME_CONFIG.update(kwargs)
 
@@ -68,9 +84,9 @@ def _resolve_font_css(cfg: dict) -> str:
     if selected == "__custom__":
         if custom:
             escaped = custom.replace("'", "\\'")
-            return f"'{escaped}', 'Microsoft JhengHei', sans-serif"
-        return "'Microsoft JhengHei', 'Segoe UI', sans-serif"
-    return selected or "'Microsoft JhengHei', 'Segoe UI', sans-serif"
+            return f"'{escaped}', 'Segoe UI', 'Microsoft JhengHei', sans-serif"
+        return "'Segoe UI', 'Microsoft JhengHei', sans-serif"
+    return selected or "'Segoe UI', 'Microsoft JhengHei', sans-serif"
 
 
 def _build_overlay_html(cfg: dict) -> str:
@@ -89,7 +105,7 @@ def _build_overlay_html(cfg: dict) -> str:
     divider_h_px = max(12, round(font_size * 0.83))
 
     return f"""<!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -104,7 +120,7 @@ def _build_overlay_html(cfg: dict) -> str:
             user-select: none;
         }}
 
-        /* 無背景框，僅排列人數項目 */
+        /* Frameless overlay arranging viewer count items horizontally */
         .overlay-container {{
             display: inline-flex;
             align-items: center;
@@ -150,17 +166,17 @@ def _build_overlay_html(cfg: dict) -> str:
             filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
         }}
 
-        /* 1. Twitch 人數（紫色 Logo + 紫色數字） */
+        /* 1. Twitch viewers (purple logo + purple count) */
         .twitch-color {{
             color: #bf94ff;
         }}
 
-        /* 2. YouTube 人數（紅色圖示 + 紅色數字） */
+        /* 2. YouTube viewers (red icon + red count) */
         .youtube-color {{
             color: #ff4e45;
         }}
 
-        /* 3. Kick 人數（Kick 綠圖示 + 綠色數字） */
+        /* 3. Kick viewers (Kick green icon + green count) */
         .kick-color {{
             color: #53fc18;
         }}
@@ -175,7 +191,7 @@ def _build_overlay_html(cfg: dict) -> str:
 <body>
 
     <div id="overlayBox" class="overlay-container hidden">
-        <!-- 1. Twitch 觀看人數區塊 -->
+        <!-- 1. Twitch Viewer Count -->
         <div id="twitchSection" class="stat-item twitch-color" style="display: none;">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/>
@@ -185,7 +201,7 @@ def _build_overlay_html(cfg: dict) -> str:
 
         <div id="dividerAfterTwitch" class="divider" style="display: none;"></div>
 
-        <!-- 2. YouTube 觀看人數區塊 -->
+        <!-- 2. YouTube Viewer Count -->
         <div id="youtubeSection" class="stat-item youtube-color" style="display: none;">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
@@ -195,7 +211,7 @@ def _build_overlay_html(cfg: dict) -> str:
 
         <div id="dividerAfterYoutube" class="divider" style="display: none;"></div>
 
-        <!-- 3. Kick 觀看人數區塊 -->
+        <!-- 3. Kick Viewer Count -->
         <div id="kickSection" class="stat-item kick-color" style="display: none;">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M3 2h6.5v6.2L14.8 2H22l-6.8 8.2L22.5 22h-7.4l-5.6-7.6V22H3V2z"/>
@@ -207,13 +223,21 @@ def _build_overlay_html(cfg: dict) -> str:
     </div>
 
     <script>
+        function normalizeYtHandle(raw) {{
+            const s = (raw || "").trim();
+            if (!s) return "";
+            if (/^https?:\/\//i.test(s)) return s;
+            if (/^UC[A-Za-z0-9_-]+$/.test(s)) return s;
+            return s.replace(/^@+/, "").trim();
+        }}
+
         const urlParams = new URLSearchParams(window.location.search);
         const DEFAULT_TWITCH_CHANNEL = {tw_default};
-        const DEFAULT_YT_CHANNEL_ID = {yt_default};
+        const DEFAULT_YT_HANDLE = {yt_default};
         const DEFAULT_KICK_CHANNEL = {kick_default};
 
         const twitchChannel = (urlParams.get('channel') || urlParams.get('id') || DEFAULT_TWITCH_CHANNEL).trim().toLowerCase();
-        const ytChannelId = (urlParams.get('yt') || urlParams.get('yt_channel') || DEFAULT_YT_CHANNEL_ID).trim();
+        const ytHandle = normalizeYtHandle(urlParams.get('yt') || urlParams.get('yt_channel') || urlParams.get('handle') || DEFAULT_YT_HANDLE);
         const kickChannel = (urlParams.get('kick') || urlParams.get('kick_channel') || DEFAULT_KICK_CHANNEL).trim().toLowerCase();
 
         const SHOW_DEBUG_STATUS = {show_debug};
@@ -224,15 +248,15 @@ def _build_overlay_html(cfg: dict) -> str:
 
         let twitchLive = false;
         let twitchViewers = 0;
-        let twitchStatusMsg = "TW未設定";
+        let twitchStatusMsg = "TW Unset";
 
         let youtubeLive = false;
         let youtubeViewers = 0;
-        let youtubeStatusMsg = "YT未設定";
+        let youtubeStatusMsg = "YT Unset";
 
         let kickLive = false;
         let kickViewers = 0;
-        let kickStatusMsg = "KICK未設定";
+        let kickStatusMsg = "KICK Unset";
 
         let twitchTimer = null;
         let youtubeTimer = null;
@@ -255,7 +279,7 @@ def _build_overlay_html(cfg: dict) -> str:
 
         function renderOverlay() {{
             const showTwitch = twitchLive && Boolean(twitchChannel) && twitchChannel !== "yourchannel";
-            const showYoutube = youtubeLive && Boolean(ytChannelId);
+            const showYoutube = youtubeLive && Boolean(ytHandle);
             const showKick = kickLive && Boolean(kickChannel);
 
             twitchSection.style.display = showTwitch ? 'flex' : 'none';
@@ -303,7 +327,7 @@ def _build_overlay_html(cfg: dict) -> str:
                 if (!twitchChannel || twitchChannel === "yourchannel") {{
                     twitchLive = false;
                     twitchViewers = 0;
-                    twitchStatusMsg = "TW未設定";
+                    twitchStatusMsg = "TW Unset";
                     renderOverlay();
                     return;
                 }}
@@ -335,7 +359,7 @@ def _build_overlay_html(cfg: dict) -> str:
                 if (!stream) {{
                     twitchLive = false;
                     twitchViewers = 0;
-                    twitchStatusMsg = "TW離線";
+                    twitchStatusMsg = "TW Offline";
                     renderOverlay();
                     return;
                 }}
@@ -343,11 +367,11 @@ def _build_overlay_html(cfg: dict) -> str:
                 const count = Number(stream.viewersCount ?? 0);
                 twitchLive = Number.isFinite(count) && count >= 0;
                 twitchViewers = twitchLive ? count : 0;
-                twitchStatusMsg = twitchLive ? "TW直播中" : "TW離線";
+                twitchStatusMsg = twitchLive ? "TW Live" : "TW Offline";
                 renderOverlay();
             }} catch (error) {{
                 twitchLive = false;
-                twitchStatusMsg = "TW重試中";
+                twitchStatusMsg = "TW Retrying";
                 renderOverlay();
             }} finally {{
                 twitchBusy = false;
@@ -362,15 +386,15 @@ def _build_overlay_html(cfg: dict) -> str:
             youtubeBusy = true;
 
             try {{
-                if (!ytChannelId) {{
+                if (!ytHandle) {{
                     youtubeLive = false;
                     youtubeViewers = 0;
-                    youtubeStatusMsg = "YT未設定";
+                    youtubeStatusMsg = "YT Unset";
                     renderOverlay();
                     return;
                 }}
 
-                const endpoint = `/api/yt?channel=${{encodeURIComponent(ytChannelId)}}&_t=${{Date.now()}}`;
+                const endpoint = `/api/yt?channel=${{encodeURIComponent(ytHandle)}}&_t=${{Date.now()}}`;
                 const controller = new AbortController();
                 const timeoutId = setTimeout(() => controller.abort(), 12000);
 
@@ -393,16 +417,16 @@ def _build_overlay_html(cfg: dict) -> str:
                 if (data?.viewers !== null && data?.viewers !== undefined && Number.isFinite(count) && count >= 0) {{
                     youtubeLive = true;
                     youtubeViewers = count;
-                    youtubeStatusMsg = "YT直播中";
+                    youtubeStatusMsg = "YT Live";
                 }} else {{
                     youtubeLive = false;
                     youtubeViewers = 0;
-                    youtubeStatusMsg = "YT偵測中";
+                    youtubeStatusMsg = "YT Detecting";
                 }}
                 renderOverlay();
             }} catch (error) {{
                 youtubeLive = false;
-                youtubeStatusMsg = "YT重試中";
+                youtubeStatusMsg = "YT Retrying";
                 renderOverlay();
             }} finally {{
                 youtubeBusy = false;
@@ -420,7 +444,7 @@ def _build_overlay_html(cfg: dict) -> str:
                 if (!kickChannel) {{
                     kickLive = false;
                     kickViewers = 0;
-                    kickStatusMsg = "KICK未設定";
+                    kickStatusMsg = "KICK Unset";
                     renderOverlay();
                     return;
                 }}
@@ -448,16 +472,16 @@ def _build_overlay_html(cfg: dict) -> str:
                 if (data?.isLive && data?.viewers !== null && data?.viewers !== undefined && Number.isFinite(count) && count >= 0) {{
                     kickLive = true;
                     kickViewers = count;
-                    kickStatusMsg = "KICK直播中";
+                    kickStatusMsg = "KICK Live";
                 }} else {{
                     kickLive = false;
                     kickViewers = 0;
-                    kickStatusMsg = "KICK離線";
+                    kickStatusMsg = "KICK Offline";
                 }}
                 renderOverlay();
             }} catch (error) {{
                 kickLive = false;
-                kickStatusMsg = "KICK重試中";
+                kickStatusMsg = "KICK Retrying";
                 renderOverlay();
             }} finally {{
                 kickBusy = false;
@@ -485,7 +509,7 @@ def _build_overlay_html(cfg: dict) -> str:
 
 
 def _extract_json_object(text: str, marker: str):
-    """從 HTML 內抽出 marker 後方的完整 JSON 物件（括號配對）。"""
+    """Extract a complete JSON object following `marker` using brace matching."""
     idx = text.find(marker)
     if idx == -1:
         return None
@@ -530,7 +554,7 @@ def _parse_int_str(raw):
 
 
 def _extract_from_initial_data(initial_data: dict):
-    """只從主播放器的 videoPrimaryInfoRenderer 抓『正在觀看 / watching』人數，避開側邊欄推薦影片。"""
+    """Extract active viewer count from the main player's `videoPrimaryInfoRenderer`."""
     if not isinstance(initial_data, dict):
         return None
 
@@ -564,16 +588,16 @@ def _extract_from_initial_data(initial_data: dict):
         runs = view_count_obj.get("viewCount", {}).get("runs", [])
         if runs:
             full_text = "".join(r.get("text", "") for r in runs)
-            if any(k in full_text.lower() for k in ("正在觀看", "watching")) and not any(
-                k in full_text.lower() for k in ("等候", "waiting")
+            if any(k in full_text.lower() for k in ("watching", "正在觀看")) and not any(
+                k in full_text.lower() for k in ("waiting", "等候")
             ):
                 val = _parse_int_str(runs[0].get("text"))
                 if val is not None:
                     return val
 
         simple_text = view_count_obj.get("viewCount", {}).get("simpleText", "")
-        if simple_text and any(k in simple_text.lower() for k in ("正在觀看", "watching")) and not any(
-            k in simple_text.lower() for k in ("等候", "waiting")
+        if simple_text and any(k in simple_text.lower() for k in ("watching", "正在觀看")) and not any(
+            k in simple_text.lower() for k in ("waiting", "等候")
         ):
             val = _parse_int_str(simple_text)
             if val is not None:
@@ -628,16 +652,20 @@ def _fetch_and_parse(url: str, expected_channel_id=None):
     return None, video_id, is_live_now
 
 
-def _fetch_yt_viewers(channel_or_video: str):
-    target = channel_or_video.strip()
+def _fetch_yt_viewers(account_or_video: str):
+    target = _normalize_yt_account(account_or_video)
     if not target:
         return {"viewers": None, "videoId": None}
 
-    expected_ch = target if target.startswith("UC") else None
-    if expected_ch:
+    expected_ch = target if re.fullmatch(r"UC[A-Za-z0-9_-]+", target) else None
+    if target.startswith("http://") or target.startswith("https://"):
+        primary_url = target
+    elif expected_ch:
         primary_url = f"https://www.youtube.com/channel/{target}/live"
-    else:
+    elif re.fullmatch(r"[A-Za-z0-9_-]{11}", target):
         primary_url = f"https://www.youtube.com/watch?v={target}"
+    else:
+        primary_url = f"https://www.youtube.com/@{target}/live"
 
     viewers, video_id, is_live_now = _fetch_and_parse(primary_url, expected_ch)
     if is_live_now and video_id and viewers is not None:
@@ -735,26 +763,35 @@ class _OverlayHandler(BaseHTTPRequestHandler):
                 self._send_json(502, {"error": str(e), "isLive": False, "viewers": None})
             return
 
-        channel_id = (params.get("channel", [None])[0] or "").strip()
+        yt_account = (
+            params.get("channel", [None])[0]
+            or params.get("handle", [None])[0]
+            or ""
+        ).strip()
         raw_url = unquote(params.get("url", [None])[0] or "").strip()
 
-        if not channel_id and raw_url:
+        if not yt_account and raw_url:
+            m_handle = re.search(r"/@([^/?&]+)", raw_url)
             m_ch = re.search(r"/channel/(UC[^/?&]+)", raw_url)
             m_watch = re.search(r"[?&]v=([^&]+)", raw_url)
-            if m_ch:
-                channel_id = m_ch.group(1)
+            if m_handle:
+                yt_account = m_handle.group(1)
+            elif m_ch:
+                yt_account = m_ch.group(1)
             elif m_watch:
-                channel_id = m_watch.group(1)
+                yt_account = m_watch.group(1)
 
-        if not channel_id:
-            channel_id = _get_config_snapshot()["yt_channel"].strip()
+        if not yt_account:
+            yt_account = _get_config_snapshot()["yt_channel"].strip()
 
-        if not channel_id:
+        yt_account = _normalize_yt_account(yt_account)
+
+        if not yt_account:
             self._send_json(400, {"error": "Missing ?channel= parameter", "viewers": None})
             return
 
         try:
-            result = _fetch_yt_viewers(channel_id)
+            result = _fetch_yt_viewers(yt_account)
             self._send_json(200, result)
         except Exception as e:
             self._send_json(502, {"error": str(e), "viewers": None})
@@ -794,46 +831,47 @@ def _stop_background_server():
             obs.script_log(obs.LOG_INFO, "[Overlay Script] Stopped background server")
 
 
-# ---------------- OBS 腳本生命週期與介面 ----------------
+# ---------------- OBS Script Lifecycle & UI ----------------
 
 def script_description():
     return (
-        "在背景自動啟動本機 Overlay 服務 (http://127.0.0.1:8765/overlay)，"
-        "顯示 Twitch、YouTube 與 Kick 即時觀看人數，並支援字型與大小粗幼設定。"
+        "Automatically runs a local overlay server at http://127.0.0.1:8765/overlay "
+        "to display live viewer counts for Twitch, YouTube (handle without '@'), and Kick, "
+        "with customizable font family, size, and weight."
     )
 
 
 def script_properties():
     props = obs.obs_properties_create()
-    obs.obs_properties_add_text(props, "twitch_channel", "Twitch 頻道 ID", obs.OBS_TEXT_DEFAULT)
-    obs.obs_properties_add_text(props, "yt_channel", "YouTube Channel ID (UC...)", obs.OBS_TEXT_DEFAULT)
-    obs.obs_properties_add_text(props, "kick_channel", "Kick 頻道 ID", obs.OBS_TEXT_DEFAULT)
+    obs.obs_properties_add_text(props, "twitch_channel", "Twitch Channel ID", obs.OBS_TEXT_DEFAULT)
+    obs.obs_properties_add_text(props, "yt_channel", "YouTube Handle (no '@' needed)", obs.OBS_TEXT_DEFAULT)
+    obs.obs_properties_add_text(props, "kick_channel", "Kick Channel ID", obs.OBS_TEXT_DEFAULT)
 
     font_list = obs.obs_properties_add_list(
-        props, "font_family", "字型選擇", obs.OBS_COMBO_TYPE_LIST, obs.OBS_COMBO_FORMAT_STRING
+        props, "font_family", "Font Family", obs.OBS_COMBO_TYPE_LIST, obs.OBS_COMBO_FORMAT_STRING
     )
     for label, css_val in FONT_PRESETS:
         obs.obs_property_list_add_string(font_list, label, css_val)
-    obs.obs_property_list_add_string(font_list, "自訂字型（下方輸入）", "__custom__")
+    obs.obs_property_list_add_string(font_list, "Custom Font (enter below)", "__custom__")
 
-    obs.obs_properties_add_text(props, "custom_font", "自訂字型名稱", obs.OBS_TEXT_DEFAULT)
-    obs.obs_properties_add_int(props, "font_size", "字型大小 (px)", 12, 120, 1)
+    obs.obs_properties_add_text(props, "custom_font", "Custom Font Name", obs.OBS_TEXT_DEFAULT)
+    obs.obs_properties_add_int(props, "font_size", "Font Size (px)", 12, 120, 1)
 
     weight_list = obs.obs_properties_add_list(
-        props, "font_weight", "字型粗幼", obs.OBS_COMBO_TYPE_LIST, obs.OBS_COMBO_FORMAT_INT
+        props, "font_weight", "Font Weight", obs.OBS_COMBO_TYPE_LIST, obs.OBS_COMBO_FORMAT_INT
     )
     for label, w_val in [
-        ("400 - 正常 (Regular)", 400),
-        ("500 - 中等 (Medium)", 500),
-        ("600 - 半粗 (SemiBold)", 600),
-        ("700 - 粗體 (Bold)", 700),
-        ("800 - 特粗 (ExtraBold)", 800),
-        ("900 - 黑體 (Black)", 900),
+        ("400 - Regular", 400),
+        ("500 - Medium", 500),
+        ("600 - SemiBold", 600),
+        ("700 - Bold", 700),
+        ("800 - ExtraBold", 800),
+        ("900 - Black", 900),
     ]:
         obs.obs_property_list_add_int(weight_list, label, w_val)
 
-    obs.obs_properties_add_int(props, "poll_seconds", "上線後更新間隔（秒）", 3, 120, 1)
-    obs.obs_properties_add_bool(props, "show_debug", "無直播時顯示狀態提示")
+    obs.obs_properties_add_int(props, "poll_seconds", "Live Poll Interval (seconds)", 3, 120, 1)
+    obs.obs_properties_add_bool(props, "show_debug", "Show Status When Offline")
     return props
 
 
@@ -841,7 +879,7 @@ def script_defaults(settings):
     obs.obs_data_set_default_string(settings, "twitch_channel", "")
     obs.obs_data_set_default_string(settings, "yt_channel", "")
     obs.obs_data_set_default_string(settings, "kick_channel", "")
-    obs.obs_data_set_default_string(settings, "font_family", "'Microsoft JhengHei', 'Segoe UI', sans-serif")
+    obs.obs_data_set_default_string(settings, "font_family", "'Segoe UI', 'Microsoft JhengHei', sans-serif")
     obs.obs_data_set_default_string(settings, "custom_font", "")
     obs.obs_data_set_default_int(settings, "font_size", 24)
     obs.obs_data_set_default_int(settings, "font_weight", 700)
