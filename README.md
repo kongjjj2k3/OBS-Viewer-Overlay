@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>OBS Viewer Overlay</h1>
+<h1>𝗢𝗕𝗦 𝗩𝗶𝗲𝘄𝗲𝗿 𝗢𝘃𝗲𝗿𝗹𝗮𝘆</h1>
 
 *Overlay to display Twitch, Youtube, Kick live viewer count in OBS33.*
 
