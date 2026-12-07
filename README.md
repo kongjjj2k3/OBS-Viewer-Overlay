@@ -1,3 +1,4 @@
+**English** | [繁體中文](README_ZHTW.md)
 <div align="center">
 
 <h1>𝗢𝗕𝗦 𝗩𝗶𝗲𝘄𝗲𝗿 𝗢𝘃𝗲𝗿𝗹𝗮𝘆</h1>
