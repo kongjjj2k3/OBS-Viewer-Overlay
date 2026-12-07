@@ -21,7 +21,7 @@
 ## Features
 - ✔️ **Display viewer counts for Twitch, YouTube, and Kick.**
 
-Setup Instructions:
+# Setup Instructions:
 1. **In OBS Scripts -> Python Settings, select the folder where Python.exe is located (C:/Users/Username/AppData/Local/Programs/Python/Python311). Python 64-bit 3.11 is recommended.
 Once successful, you will see the loaded Python version: 3.11.**
 
